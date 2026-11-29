@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Marcus Beauregard
 
 """A tiny static site generator: markdown posts + templates -> HTML."""
-import os, sys, re, argparse
+import os, sys, re, argparse, html
 
 TITLE = "{{title}}"
 BODY = "{{body}}"
@@ -23,7 +23,34 @@ def get_version():
 def render(post_md, template):
     lines = post_md.strip().split("\n")
     out = []
+    in_fence = False
+    fence_lang = ""
+    fence_lines = []
+
+    def close_fence():
+        code = html.escape("\n".join(fence_lines))
+        if fence_lang:
+            lang = html.escape(fence_lang, quote=True)
+            out.append('<pre><code class="language-{}">{}</code></pre>'.format(lang, code))
+        else:
+            out.append("<pre><code>{}</code></pre>".format(code))
+
     for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("```"):
+            if in_fence:
+                close_fence()
+                in_fence = False
+                fence_lang = ""
+                fence_lines = []
+            else:
+                in_fence = True
+                info = stripped[3:].strip()
+                fence_lang = info.split(None, 1)[0] if info else ""
+            continue
+        if in_fence:
+            fence_lines.append(line)
+            continue
         heading = re.match(r"^(#{1,6}) (.*)", line)
         if heading:
             level = len(heading.group(1))
@@ -31,6 +58,8 @@ def render(post_md, template):
         else:
             line = line.replace("**", "<strong>", 1).replace("**", "</strong>", 1)
             out.append("<p>" + line + "</p>")
+    if in_fence:
+        close_fence()
     body = "\n".join(out)
     title = lines[0].lstrip("# ").strip()
     return template.replace(TITLE, title).replace(BODY, body)
