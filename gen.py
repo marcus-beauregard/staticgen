@@ -23,14 +23,26 @@ def get_version():
 def render(post_md, template):
     lines = post_md.strip().split("\n")
     out = []
+    paragraph = []
+
+    def flush_paragraph():
+        if paragraph:
+            line = " ".join(paragraph)
+            line = line.replace("**", "<strong>", 1).replace("**", "</strong>", 1)
+            out.append("<p>" + line + "</p>")
+            paragraph.clear()
+
     for line in lines:
         heading = re.match(r"^(#{1,6}) (.*)", line)
         if heading:
+            flush_paragraph()
             level = len(heading.group(1))
             out.append("<h{0}>{1}</h{0}>".format(level, heading.group(2)))
+        elif line.strip():
+            paragraph.append(line.strip())
         else:
-            line = line.replace("**", "<strong>", 1).replace("**", "</strong>", 1)
-            out.append("<p>" + line + "</p>")
+            flush_paragraph()
+    flush_paragraph()
     body = "\n".join(out)
     title = lines[0].lstrip("# ").strip()
     return template.replace(TITLE, title).replace(BODY, body)

@@ -123,3 +123,30 @@ def test_uppercase_md_extension_is_built(tmp_path):
     assert "built Notes.MD" in result.stdout
     assert sorted(p.name for p in out.iterdir()) == ["Notes.html", "hello.html"]
     assert "<h1>Notes</h1>" in (out / "Notes.html").read_text()
+
+
+def test_blank_lines_do_not_emit_empty_paragraphs(tmp_path):
+    src = make_src(tmp_path)
+    (src / "blank-lines.md").write_text("# Hello\n\nFirst paragraph.\n\nSecond paragraph.\n")
+    tpl = make_template(tmp_path)
+    out = tmp_path / "out"
+    result = run(src, out, "--template", tpl, cwd=tmp_path)
+    assert result.returncode == 0, result.stderr
+    html = (out / "blank-lines.html").read_text()
+    assert "<p></p>" not in html
+    assert html.count("<p>") == 2
+    assert "<p>First paragraph.</p>" in html
+    assert "<p>Second paragraph.</p>" in html
+
+
+def test_consecutive_text_lines_are_grouped(tmp_path):
+    src = make_src(tmp_path)
+    (src / "grouped.md").write_text("# Hello\n\nFirst line\nsecond line\n\nNext paragraph.\n")
+    tpl = make_template(tmp_path)
+    out = tmp_path / "out"
+    result = run(src, out, "--template", tpl, cwd=tmp_path)
+    assert result.returncode == 0, result.stderr
+    html = (out / "grouped.html").read_text()
+    assert "<p>First line second line</p>" in html
+    assert "<p>Next paragraph.</p>" in html
+    assert html.count("<p>") == 2
