@@ -44,6 +44,8 @@ def main():
     args = ap.parse_args()
     try:
         tpl = open(args.template).read()
+        if BODY not in tpl:
+            raise ValueError("template {} is missing required {} placeholder".format(args.template, BODY))
         os.makedirs(args.out, exist_ok=True)
         for fn in sorted(os.listdir(args.src)):
             path = os.path.join(args.src, fn)
