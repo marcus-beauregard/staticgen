@@ -123,3 +123,38 @@ def test_uppercase_md_extension_is_built(tmp_path):
     assert "built Notes.MD" in result.stdout
     assert sorted(p.name for p in out.iterdir()) == ["Notes.html", "hello.html"]
     assert "<h1>Notes</h1>" in (out / "Notes.html").read_text()
+
+
+def test_fenced_code_block_uses_pre_code_and_escapes_html(tmp_path):
+    src = make_src(tmp_path)
+    (src / "code.md").write_text("# Code\n\n```python\nif a < b:\n    **pass**\n```\n\nAfter.\n")
+    tpl = make_template(tmp_path)
+    out = tmp_path / "out"
+    result = run(src, out, "--template", tpl, cwd=tmp_path)
+    assert result.returncode == 0, result.stderr
+    html = (out / "code.html").read_text()
+    assert '<pre><code class="language-python">if a &lt; b:\n    **pass**</code></pre>' in html
+    assert "<p>```python</p>" not in html
+    assert "<strong>pass</strong>" not in html
+    assert "<p>After.</p>" in html
+
+
+def test_fenced_code_block_without_language_has_no_class(tmp_path):
+    src = make_src(tmp_path)
+    (src / "plain.md").write_text("# Code\n\n```\n<x>\n```\n")
+    tpl = make_template(tmp_path)
+    out = tmp_path / "out"
+    result = run(src, out, "--template", tpl, cwd=tmp_path)
+    assert result.returncode == 0, result.stderr
+    assert "<pre><code>&lt;x&gt;</code></pre>" in (out / "plain.html").read_text()
+
+
+def test_unterminated_fenced_code_block_is_emitted(tmp_path):
+    src = make_src(tmp_path)
+    (src / "unterminated.md").write_text("# Code\n\n```bash\necho hi\n")
+    tpl = make_template(tmp_path)
+    out = tmp_path / "out"
+    result = run(src, out, "--template", tpl, cwd=tmp_path)
+    assert result.returncode == 0, result.stderr
+    html = (out / "unterminated.html").read_text()
+    assert '<pre><code class="language-bash">echo hi</code></pre>' in html
