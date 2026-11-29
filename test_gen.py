@@ -52,6 +52,16 @@ def test_missing_template_exits_one(tmp_path):
     assert "Error" in result.stderr
 
 
+def test_template_without_body_placeholder_exits_one(tmp_path):
+    src = make_src(tmp_path)
+    tpl = tmp_path / "missing-body.html"
+    tpl.write_text("<html><body>static shell</body></html>")
+    result = run(src, tmp_path / "out", "--template", tpl, cwd=tmp_path)
+    assert_clean_failure(result)
+    assert "{{body}}" in result.stderr
+    assert str(tpl) in result.stderr
+
+
 def test_unwritable_out_exits_one(tmp_path):
     src = make_src(tmp_path)
     tpl = make_template(tmp_path)
