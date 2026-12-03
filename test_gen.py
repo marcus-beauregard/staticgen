@@ -123,3 +123,19 @@ def test_uppercase_md_extension_is_built(tmp_path):
     assert "built Notes.MD" in result.stdout
     assert sorted(p.name for p in out.iterdir()) == ["Notes.html", "hello.html"]
     assert "<h1>Notes</h1>" in (out / "Notes.html").read_text()
+
+
+def test_non_ascii_post_is_read_as_utf8(tmp_path):
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "lodz.md").write_text("# Łódź\n\nA post about Łódź.\n", encoding="utf-8")
+    out = tmp_path / "out"
+    out.mkdir()
+
+    result = run("--template", make_template(tmp_path), src, out, cwd=tmp_path)
+
+    assert result.returncode == 0, result.stderr
+    html = (out / "lodz.html").read_text(encoding="utf-8")
+    assert "<title>Łódź</title>" in html
+
+

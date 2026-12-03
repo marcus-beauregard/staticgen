@@ -43,15 +43,19 @@ def main():
     ap.add_argument("--version", action="version", version=get_version())
     args = ap.parse_args()
     try:
-        tpl = open(args.template).read()
+        with open(args.template, encoding="utf-8") as f:
+            tpl = f.read()
         os.makedirs(args.out, exist_ok=True)
         for fn in sorted(os.listdir(args.src)):
             path = os.path.join(args.src, fn)
             base, ext = os.path.splitext(fn)
             if ext.lower() != ".md" or not os.path.isfile(path):
                 continue
-            html = render(open(path).read(), tpl)
-            open(os.path.join(args.out, base + ".html"), "w").write(html)
+            with open(path, encoding="utf-8") as f:
+                post = f.read()
+            html = render(post, tpl)
+            with open(os.path.join(args.out, base + ".html"), "w", encoding="utf-8") as f:
+                f.write(html)
             print("built", fn)
         print("done")
     except Exception as exc:
